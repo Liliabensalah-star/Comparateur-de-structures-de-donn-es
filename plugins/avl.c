@@ -6,10 +6,12 @@
  *
  * Tâche F : ajout et recherche.
  * Tâche H : rotations (Noeud_equilibrer) : l'arbre reste équilibré.
+ * Tâche O : suppression (Noeud_supprimer), l'arbre reste équilibré.
  */
+#include "structure.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "structure.h"
 
 /* Un nœud : un mot, sa hauteur et ses deux sous-arbres */
 typedef struct Noeud Noeud;
@@ -35,6 +37,7 @@ struct Arbre {
 static void * Arbre_creer(void) {
   Arbre * res = NULL;
   if((res = (Arbre *)malloc(sizeof(Arbre))) == NULL) {
+    fprintf(stderr, "Arbre_creer : erreur d'allocation\n");
     return NULL;
   }
   res->racine = NULL;
@@ -67,9 +70,11 @@ static int Arbre_comparer(Arbre * arbre, const char * mot, Noeud * noeud) {
 static Noeud * Noeud_alloc(const char * mot) {
   Noeud * res = NULL;
   if((res = (Noeud *)malloc(sizeof(Noeud))) == NULL) {
+    fprintf(stderr, "Noeud_alloc : erreur d'allocation\n");
     return NULL;
   }
   if((res->mot = strdup(mot)) == NULL) {
+    fprintf(stderr, "Noeud_alloc : erreur d'allocation du mot\n");
     free(res);
     return NULL;
   }
@@ -81,7 +86,7 @@ static Noeud * Noeud_alloc(const char * mot) {
 
 /* Hauteur d'un sous-arbre (0 s'il est vide) */
 /* Complexité : O(1) */
-static int Noeud_hauteur(Noeud * noeud) {
+static int Noeud_hauteur(const Noeud * noeud) {
   return (noeud == NULL) ? 0 : noeud->hauteur;
 }
 
@@ -96,7 +101,7 @@ static void Noeud_maj_hauteur(Noeud * noeud) {
 /* Équilibre d'un nœud : hauteur gauche - hauteur droite */
 /* > 1 : trop haut à gauche, < -1 : trop haut à droite */
 /* Complexité : O(1) */
-static int Noeud_equilibre(Noeud * noeud) {
+static int Noeud_equilibre(const Noeud * noeud) {
   return Noeud_hauteur(noeud->gauche) - Noeud_hauteur(noeud->droite);
 }
 
@@ -274,12 +279,65 @@ static void Arbre_observer(void * s, ObservateurEtape f, void * contexte) {
   arbre->contexte = contexte;
 }
 
-/* Suppression d'un mot : prévue dans la tâche O */
-/* Complexité : O(1) pour l'instant */
+/* Détache le plus petit nœud d'un sous-arbre (le plus à gauche) */
+/* *min reçoit ce nœud ; renvoie la nouvelle racine du sous-arbre, rééquilibrée */
+/* Aucune comparaison de mots : on suit seulement les pointeurs gauche */
+/* Complexité : O(log n) */
+static Noeud * Noeud_extraire_min(Arbre * arbre, Noeud * noeud, Noeud ** min) {
+  if(noeud->gauche == NULL) {
+    *min = noeud;
+    return noeud->droite;   /* l'enfant droit (ou NULL) prend sa place */
+  }
+  noeud->gauche = Noeud_extraire_min(arbre, noeud->gauche, min);
+  Noeud_maj_hauteur(noeud);
+  return Noeud_equilibrer(arbre, noeud);
+}
+
+/* Retire le mot du sous-arbre, le rééquilibre et renvoie sa nouvelle racine */
+/* *res reçoit RES_OK, ou RES_ABSENT si le mot n'était pas là */
+/* Complexité : O(log n) grâce à l'équilibrage */
+static Noeud * Noeud_supprimer(Arbre * arbre, Noeud * noeud, const char * mot, Resultat * res) {
+  Noeud * remplacant = NULL;
+  int cmp = 0;
+  if(noeud == NULL) {
+    *res = RES_ABSENT;
+    return NULL;
+  }
+  cmp = Arbre_comparer(arbre, mot, noeud);
+  if(cmp < 0) {
+    noeud->gauche = Noeud_supprimer(arbre, noeud->gauche, mot, res);
+  } else if(cmp > 0) {
+    noeud->droite = Noeud_supprimer(arbre, noeud->droite, mot, res);
+  } else {
+    *res = RES_OK;
+    Arbre_signaler(arbre, ETAPE_SUPPRESSION, noeud->mot);
+    if(noeud->gauche == NULL || noeud->droite == NULL) {
+      /* 0 ou 1 enfant : l'enfant (ou NULL) remonte à la place du nœud */
+      remplacant = (noeud->gauche != NULL) ? noeud->gauche : noeud->droite;
+      free(noeud->mot);
+      free(noeud);
+      return remplacant;
+    }
+    /* 2 enfants : le plus petit mot de droite (le successeur) prend la place */
+    noeud->droite = Noeud_extraire_min(arbre, noeud->droite, &remplacant);
+    free(noeud->mot);
+    noeud->mot = remplacant->mot;   /* on récupère son mot, sans le recopier */
+    free(remplacant);               /* puis on libère seulement le nœud */
+  }
+  Noeud_maj_hauteur(noeud);
+  return Noeud_equilibrer(arbre, noeud);
+}
+
+/* Retire le mot de l'arbre et libère sa copie */
+/* Complexité : O(log n) */
 static Resultat Arbre_supprimer(void * s, const char * mot) {
-  (void)s;
-  (void)mot;
-  return RES_ABSENT;
+  Arbre * arbre = (Arbre *)s;
+  Resultat res = RES_ABSENT;
+  arbre->racine = Noeud_supprimer(arbre, arbre->racine, mot, &res);
+  if(res == RES_OK) {
+    --(arbre->nb_mots);
+  }
+  return res;
 }
 
 /* La fiche de l'AVL, remplie avec nos fonctions */

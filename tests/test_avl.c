@@ -115,6 +115,116 @@ static void test_rotations(const Structure * st) {
   st->detruire(arbre);
 }
 
+/* Vérifie l'ordre alphabétique et retient la profondeur maximale */
+typedef struct {
+  char precedent[32];
+  int nb;
+  int ordre_ok;
+  int prof;
+} Controle;
+
+static void controler(const char * mot, int ligne, int colonne, void * contexte) {
+  Controle * c = (Controle *)contexte;
+  if(colonne != c->nb || (c->nb > 0 && strcmp(c->precedent, mot) >= 0)) {
+    c->ordre_ok = 0;
+  }
+  if(ligne > c->prof) {
+    c->prof = ligne;
+  }
+  strncpy(c->precedent, mot, sizeof(c->precedent) - 1);
+  c->precedent[sizeof(c->precedent) - 1] = '\0';
+  ++(c->nb);
+}
+
+/* Parcourt l'arbre et remplit le contrôle */
+static Controle controler_arbre(const Structure * st, void * arbre) {
+  Controle c;
+  memset(&c, 0, sizeof(c));
+  c.ordre_ok = 1;
+  st->parcourir(arbre, controler, &c);
+  return c;
+}
+
+/* Compte seulement les suppressions signalées à l'animation */
+static void compter_suppression(TypeEtape type, const char * mot, void * contexte) {
+  (void)mot;
+  if(type == ETAPE_SUPPRESSION) {
+    ++(*(int *)contexte);
+  }
+}
+
+/* Tâche O : suppression, l'arbre reste trié et équilibré */
+static void test_suppression(const Structure * st) {
+  const char * mots[] = {"lion", "chat", "ours", "abri", "fouine", "renard", "zebre"};
+  void * arbre = NULL;
+  Controle c;
+  char mot[32];
+  int i;
+  int nb_suppressions = 0;
+  int ok = 1;
+  long avant = 0;
+
+  /*        lion
+   *       /    \
+   *    chat     ours
+   *    /  \     /  \
+   * abri fouine renard zebre      */
+  arbre = st->creer();
+  for(i = 0; i < 7; ++i) {
+    st->ajouter(arbre, mots[i]);
+  }
+  verifier(st->supprimer(arbre, "abri") == RES_OK, "suppression d'une feuille (abri)");
+  verifier(st->supprimer(arbre, "chat") == RES_OK, "suppression d'un noeud a 1 enfant (chat)");
+  verifier(st->supprimer(arbre, "ours") == RES_OK, "suppression d'un noeud a 2 enfants (ours)");
+  verifier(st->supprimer(arbre, "lion") == RES_OK, "suppression de la racine (lion)");
+  verifier(st->chercher(arbre, "lion") == RES_ABSENT && st->chercher(arbre, "renard") == RES_OK, "lion n'est plus la, renard est toujours la");
+  verifier(st->supprimer(arbre, "lion") == RES_ABSENT, "supprimer deux fois le meme mot : RES_ABSENT");
+  verifier(st->supprimer(arbre, "inconnu") == RES_ABSENT, "supprimer un mot absent : RES_ABSENT");
+  verifier(st->taille(arbre) == 3, "il reste 3 mots");
+  c = controler_arbre(st, arbre);
+  verifier(c.ordre_ok && c.nb == 3, "les mots restants sont toujours dans l'ordre alphabetique");
+
+  /* La suppression compte ses comparaisons et prévient l'animation */
+  st->observer(arbre, compter_suppression, &nb_suppressions);
+  avant = st->operations(arbre);
+  st->supprimer(arbre, "zebre");
+  st->observer(arbre, NULL, NULL);
+  verifier(st->operations(arbre) > avant, "la suppression compte ses comparaisons");
+  verifier(nb_suppressions == 1, "ETAPE_SUPPRESSION signalee une fois");
+  st->detruire(arbre);
+
+  /* 10000 mots tries : on en retire 1 sur 2, l'arbre doit rester equilibre */
+  arbre = st->creer();
+  for(i = 0; i < 10000; ++i) {
+    sprintf(mot, "mot%05d", i);
+    st->ajouter(arbre, mot);
+  }
+  for(i = 0; i < 10000; i += 2) {
+    sprintf(mot, "mot%05d", i);
+    if(st->supprimer(arbre, mot) != RES_OK) {
+      ok = 0;
+    }
+  }
+  for(i = 0; i < 10000; ++i) {
+    sprintf(mot, "mot%05d", i);
+    if(st->chercher(arbre, mot) != ((i % 2 == 0) ? RES_ABSENT : RES_OK)) {
+      ok = 0;
+    }
+  }
+  c = controler_arbre(st, arbre);
+  printf("  5000 mots restants : profondeur maximale %d\n", c.prof);
+  verifier(ok && st->taille(arbre) == 5000, "5000 suppressions, les bons mots restent");
+  verifier(c.ordre_ok && c.prof <= 13, "apres 5000 suppressions : trie et equilibre (profondeur <= 13)");
+
+  /* On vide tout l'arbre */
+  for(i = 1; i < 10000; i += 2) {
+    sprintf(mot, "mot%05d", i);
+    st->supprimer(arbre, mot);
+  }
+  verifier(st->taille(arbre) == 0, "arbre vide apres avoir tout supprime");
+  st->detruire(arbre);
+}
+
 int main() {
   const char * lib_path = "./plugins/avl.so";
   void * dlptr = NULL;
@@ -167,6 +277,7 @@ int main() {
   arbre = NULL;
 
   test_rotations(st);
+  test_suppression(st);
 
   dlclose(dlptr);
   dlptr = NULL;
