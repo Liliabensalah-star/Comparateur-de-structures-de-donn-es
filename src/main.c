@@ -118,7 +118,7 @@ static int charger_plugins(const char * dossier, Plugin plugins[], int nb_max) {
     if(snprintf(chemin, sizeof(chemin), "./%s/%s", dossier, noms[i]) >= (int)sizeof(chemin)) {
       continue;   /* chemin trop long : on ignore ce fichier */
     }
-    if(plugin_charger(&plugins[nb_charges], chemin)) {
+    if(Plugin_charger(&plugins[nb_charges], chemin)) {
       printf("Plugin charge : %-8s (%s)\n", plugins[nb_charges].fiche->nom, chemin);
       ++nb_charges;
     }
@@ -131,7 +131,7 @@ static int charger_plugins(const char * dossier, Plugin plugins[], int nb_max) {
 static void fermer_plugins(Plugin plugins[], int nb) {
   int i;
   for(i = 0; i < nb; ++i) {
-    plugin_fermer(&plugins[i]);
+    Plugin_fermer(&plugins[i]);
   }
 }
 

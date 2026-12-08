@@ -4,10 +4,10 @@
  * @brief Banc de test : chronomètre et compte les comparaisons des structures.
  * @author Lilia BEN SALAH
  */
-#include <stdio.h>
-#include <time.h>
 #include "benchmark.h"
 #include "csv.h"
+#include <stdio.h>
+#include <time.h>
 
 /* Heure actuelle en millisecondes (horloge monotone : ne recule jamais) */
 /* Complexité : O(1) */

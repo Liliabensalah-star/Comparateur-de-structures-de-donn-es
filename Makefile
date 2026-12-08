@@ -24,10 +24,10 @@ endif
 
 LDLIBS  := -ldl -lm $(SDL_LIBS) -lSDL_gfx
 
-# Programme principal : tous les .c de src/, compilés dans build/
+# Programme principal : tous les .c de src/, compilés dans obj/
 BIN     := comparateur
 SRC     := $(wildcard src/*.c)
-OBJ     := $(patsubst src/%.c,build/%.o,$(SRC))
+OBJ     := $(patsubst src/%.c,obj/%.o,$(SRC))
 DEP     := $(OBJ:.o=.d)
 
 # Plugins : plugins/xxx.c -> plugins/xxx.so (sans SDL : une structure ne dessine pas)
@@ -42,14 +42,14 @@ plugins: $(PLUGINS)
 $(BIN): $(OBJ)
 	$(CC) $(OBJ) -o $@ $(LDLIBS)
 
-build/%.o: src/%.c | build
+obj/%.o: src/%.c | obj
 	$(CC) $(CFLAGS) $(SDL_CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 plugins/%.so: plugins/%.c include/structure.h
 	$(CC) $(CFLAGS) -fPIC -shared $< -o $@
 
-build:
-	mkdir -p build resultats
+obj:
+	mkdir -p obj resultats
 
 run: all
 	./$(BIN)
@@ -58,7 +58,7 @@ valgrind: all
 	valgrind --leak-check=full --show-leak-kinds=all ./$(BIN)
 
 clean:
-	rm -rf build $(BIN) plugins/*.so
+	rm -rf obj $(BIN) plugins/*.so
 
 # Recompile un .c quand un .h qu'il inclut change
 -include $(DEP)

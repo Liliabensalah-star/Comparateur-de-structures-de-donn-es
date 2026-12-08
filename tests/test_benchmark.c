@@ -107,12 +107,12 @@ int main(int argc, char * argv[]) {
   int i;
 
   for(i = 0; i < NB_PLUGINS; ++i) {
-    nb_charges += plugin_charger(&plugins[i], chemins[i]);
+    nb_charges += Plugin_charger(&plugins[i], chemins[i]);
   }
   if(nb_charges < NB_PLUGINS || (dico = Dictionnaire_charger(chemin_dico)) == NULL) {
     fprintf(stderr, "Erreur : plugins ou dictionnaire introuvables\n");
     for(i = 0; i < NB_PLUGINS; ++i) {
-      plugin_fermer(&plugins[i]);
+      Plugin_fermer(&plugins[i]);
     }
     exit(EXIT_FAILURE);
   }
@@ -128,7 +128,7 @@ int main(int argc, char * argv[]) {
 
   Dictionnaire_free(&dico);
   for(i = 0; i < NB_PLUGINS; ++i) {
-    plugin_fermer(&plugins[i]);
+    Plugin_fermer(&plugins[i]);
   }
   printf("Bilan : %d erreur(s)\n", nb_erreurs);
   exit(nb_erreurs == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
