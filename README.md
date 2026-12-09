@@ -69,11 +69,14 @@ make clean      # supprime tout ce qui a été compilé
 ./comparateur -r             # mesures rapides (quelques secondes), puis courbes : pour une démonstration
 ./comparateur                # mesures complètes (quelques minutes), puis courbes
 ./comparateur -c             # courbes seulement, à partir du dernier resultats/mesures.csv
+./comparateur -i             # mode interactif : dessin et animation des structures
 ./comparateur -d fichier     # utilise un autre dictionnaire (défaut : /usr/share/dict/french)
 ./comparateur -h             # aide
 ```
 
-Dans la fenêtre : **1 / 2 / 3** choisit l'opération (ajout, recherche, suppression), **T** passe du temps au nombre de comparaisons, **L** passe en échelle logarithmique, **Échap** quitte.
+Dans la fenêtre des courbes : **1 / 2 / 3** choisit l'opération (ajout, recherche, suppression), **T** passe du temps au nombre de comparaisons, **L** passe en échelle logarithmique, **Échap** quitte.
+
+Dans le mode interactif (`-i`) : on **tape un mot**, puis **1** l'ajoute, **2** le cherche, **3** le supprime ; **Tab** passe à la structure suivante (AVL, Hachage, Liste), **Retour arrière** efface une lettre, **Échap** quitte. Chaque étape de l'opération s'affiche l'une après l'autre, avec sa couleur : visite (jaune), trouvé (vert), insertion (bleu), suppression (rouge), rotation (violet), et le nombre de comparaisons.
 
 ---
 
@@ -90,8 +93,8 @@ Dans la fenêtre : **1 / 2 / 3** choisit l'opération (ajout, recherche, suppres
 | Banc de test : 5 répétitions, temps moyen et nombre de comparaisons | ✅ |
 | Export des mesures en CSV | ✅ |
 | Fenêtre SDL : courbes, temps ou comparaisons, échelle linéaire ou logarithmique | ✅ |
-| Dessin des structures et animations pas à pas | ⏳ Non terminé : le mécanisme est prêt dans les plugins (`observer` et les étapes `ETAPE_…`), il reste l'affichage |
-| Mode interactif (ajouter, chercher ou supprimer un mot à la main) | ⏳ Non terminé |
+| Dessin des structures et animations pas à pas (visite, trouvé, insertion, suppression, rotation) | ✅ |
+| Mode interactif : ajouter, chercher ou supprimer un mot à la main, dans la structure choisie | ✅ |
 
 ---
 
@@ -115,6 +118,7 @@ docs/        PERT, Gantt, installation, spécifications
 | `src/benchmark.c` | Chronomètre chaque opération et compte les comparaisons |
 | `src/csv.c` | Écrit les mesures dans `resultats/mesures.csv` |
 | `src/affichage.c` | Relit le CSV et dessine les courbes avec SDL 1.2 et SDL_gfx |
+| `src/animation.c` | Mode interactif : dessine la structure avec `parcourir` et rejoue les étapes envoyées par `observer` |
 | `src/main.c` | Enchaîne le tout : plugins → dictionnaire → mesures → courbes |
 
 > [!TIP]
@@ -183,6 +187,7 @@ Les nombres de comparaisons confirment la théorie :
 | `test_dictionnaire.c` | Lignes vides, lignes trop longues, fichier vide, mélange |
 | `test_benchmark.c` | Comparaisons calculées à la main (liste, 1 000 mots : 499 500 à l'ajout), format du CSV |
 | `test_affichage.c` | Lecture du CSV et dessin des courbes |
+| `test_animation.c` | Mode interactif : touches simulées sur les 3 structures (ajout, doublon, recherche, suppression, effacement, Tab, Échap) |
 
 Exemple :
 
@@ -211,6 +216,8 @@ gcc -Wall -Wextra -std=gnu11 -Iinclude tests/test_avl.c -o test_avl -ldl && ./te
 | N | Suppression dans la liste et la table | Javerichalle | #10 |
 | L | Programme principal `main.c` (intégration) | **Lilia**, relu par Javerichalle | #11 |
 | O | Arbre AVL : suppression | **Lilia** | #12 |
+| P | Dessin des structures et moteur d'animation | Javerichalle | #13 |
+| R | Mode interactif | Javerichalle | #13 |
 | — | README, PERT, Gantt, guide d'installation | Javerichalle (première version), Lilia (version finale) | #1, #12 |
 
 Chaque Pull Request a été **relue et testée par l'autre** avant d'être fusionnée. L'historique git montre l'auteure de chaque commit.
@@ -248,7 +255,7 @@ Chaque Pull Request a été **relue et testée par l'autre** avant d'être fusio
 - **Le réseau de la machine virtuelle.** En changeant de réseau (Wi-Fi de l'école, partage de connexion), la VM perdait la résolution des noms (`Could not resolve host: github.com`). Solution : carte réseau en mode NAT et serveur DNS fixé.
 - **Le planning.** Certaines tâches ont pris du retard (rotations de l'AVL, chargement des plugins, banc de test). Le PERT a permis de voir lesquelles menaçaient le prototype et de les rattraper avant la date limite.
 - **Le choix de la SDL.** Le Makefile utilisait d'abord SDL2 ; la relecture a permis de revenir à SDL 1.2 et SDL_gfx, la version installée et utilisée dans le cours.
-- **Les animations et le mode interactif** n'ont pas pu être terminés pour le rendu final, faute de temps.
+- **Les animations.** Dessiner pendant une opération est risqué : la structure est à moitié modifiée (maillon décroché, rotation en cours). Solution : noter les étapes envoyées par `observer`, puis les rejouer une fois l'opération finie, sur une photo de la structure prise avant et après.
 
 ### Ce que nous avons appris
 - Écrire une **interface générique** en C avec des pointeurs de fonctions, et charger du code pendant l'exécution avec `dlopen` et `dlsym`.

@@ -14,6 +14,7 @@
  *   ./comparateur                 mesures complètes, puis courbes
  *   ./comparateur -r              mesures rapides (démonstration), puis courbes
  *   ./comparateur -c              courbes seulement (relit le dernier CSV)
+ *   ./comparateur -i              mode interactif (dessin et animation des structures)
  *   ./comparateur -d fichier      utilise un autre dictionnaire
  *   ./comparateur -h              aide
  */
@@ -25,6 +26,7 @@
 #include "dictionnaire.h"
 #include "benchmark.h"
 #include "affichage.h"
+#include "animation.h"
 
 #define DOSSIER_PLUGINS "plugins"
 #define DICO_DEFAUT "/usr/share/dict/french"
@@ -40,14 +42,16 @@ struct Options {
   const char * dictionnaire;
   int rapide;            /* 1 : peu de tailles et une seule répétition */
   int courbes_seulement; /* 1 : pas de mesures, on relit le CSV existant */
+  int interactif;        /* 1 : mode interactif, sans mesures ni courbes */
 };
 
 /* Affiche l'aide */
 /* Complexité : O(1) */
 static void afficher_aide(const char * programme) {
-  printf("Utilisation : %s [-r] [-c] [-d dictionnaire]\n", programme);
+  printf("Utilisation : %s [-r] [-c] [-i] [-d dictionnaire]\n", programme);
   printf("  -r  mesures rapides (1000, 5000, 10000 mots, 1 repetition)\n");
   printf("  -c  courbes seulement : relit %s sans refaire les mesures\n", CHEMIN_CSV);
+  printf("  -i  mode interactif : taper un mot, l'ajouter, le chercher ou le supprimer pas a pas\n");
   printf("  -d  dictionnaire a utiliser (defaut : %s)\n", DICO_DEFAUT);
 }
 
@@ -58,11 +62,14 @@ static int lire_options(int argc, char * argv[], Options * options) {
   options->dictionnaire = DICO_DEFAUT;
   options->rapide = 0;
   options->courbes_seulement = 0;
+  options->interactif = 0;
   for(i = 1; i < argc; ++i) {
     if(strcmp(argv[i], "-r") == 0) {
       options->rapide = 1;
     } else if(strcmp(argv[i], "-c") == 0) {
       options->courbes_seulement = 1;
+    } else if(strcmp(argv[i], "-i") == 0) {
+      options->interactif = 1;
     } else if(strcmp(argv[i], "-d") == 0 && i + 1 < argc) {
       options->dictionnaire = argv[++i];
     } else if(strcmp(argv[i], "-h") == 0) {
@@ -196,11 +203,31 @@ static int afficher(void) {
   return ok;
 }
 
+/* Charge les plugins et ouvre le mode interactif */
+/* Renvoie 1 si tout s'est bien passé, 0 sinon */
+/* Complexité : celle des opérations demandées */
+static int interactif(void) {
+  Plugin plugins[NB_PLUGINS_MAX];
+  int nb_plugins = 0;
+  int ok = 0;
+  if((nb_plugins = charger_plugins(DOSSIER_PLUGINS, plugins, NB_PLUGINS_MAX)) == 0) {
+    fprintf(stderr, "Aucun plugin dans %s/ : lancez d'abord \"make plugins\"\n", DOSSIER_PLUGINS);
+    return 0;
+  }
+  printf("Mode interactif : lettres pour taper, 1 ajouter, 2 chercher, 3 supprimer, Tab structure, Echap quitter\n");
+  ok = Animation_interactif(plugins, nb_plugins);
+  fermer_plugins(plugins, nb_plugins);
+  return ok;
+}
+
 int main(int argc, char * argv[]) {
   Options options;
   int lecture = lire_options(argc, argv, &options);
   if(lecture <= 0) {
     exit(lecture == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
+  }
+  if(options.interactif) {
+    exit(interactif() ? EXIT_SUCCESS : EXIT_FAILURE);
   }
   if(!options.courbes_seulement && !mesurer(&options)) {
     exit(EXIT_FAILURE);
