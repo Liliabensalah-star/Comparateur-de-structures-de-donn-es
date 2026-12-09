@@ -122,7 +122,7 @@ docs/        PERT, Gantt, installation, spécifications
 | `src/main.c` | Enchaîne le tout : plugins → dictionnaire → mesures → courbes |
 
 > [!TIP]
-> **La généricité est le cœur du projet.** Le banc de test et l'affichage ne connaissent aucune structure : ils n'utilisent que la fiche de `structure.h`. `main.c` charge **tous les `.so` du dossier `plugins/`** : ajouter une quatrième structure revient à déposer un nouveau plugin, sans modifier le reste du code.
+> **La généricité est le cœur du projet.** Le banc de test et l'affichage ne connaissent aucune structure : ils n'utilisent que la fiche de `structure.h`. `main.c` charge les plugins avec `dlopen` : ajouter une quatrième structure revient à écrire son plugin et à ajouter son nom à la liste `CHEMINS_PLUGINS`, sans modifier le reste du code.
 
 ---
 
@@ -137,7 +137,7 @@ Le temps dépend de la machine, le nombre de comparaisons non. Chaque plugin com
 ### Le protocole de mesure
 - Le dictionnaire est trié : on le **mélange** (Fisher-Yates) avec une **graine fixe (42)**. Les trois structures reçoivent exactement le même ordre, et les mesures sont reproductibles.
 - Pour chaque taille (1 000, 5 000, 10 000, 50 000, 100 000 mots, puis tout le dictionnaire) : on ajoute les N mots, on les cherche tous, puis on les supprime tous.
-- La série est faite **5 fois** ; on garde le temps moyen, mesuré avec `clock_gettime(CLOCK_MONOTONIC)` (une horloge qui ne recule jamais).
+- La série est faite **5 fois** ; on garde le temps moyen, mesuré avec `clock()` (comme dans le cours).
 - Une structure qui dépasse 2 secondes s'arrête aux tailles suivantes : la liste chaînée s'arrête après 50 000 mots.
 
 ### L'arbre AVL

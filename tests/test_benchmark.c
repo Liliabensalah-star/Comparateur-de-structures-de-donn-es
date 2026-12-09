@@ -27,7 +27,7 @@ static void verifier(int condition, const char * message) {
 }
 
 /* Compte les lignes d'un fichier texte (-1 s'il ne s'ouvre pas) */
-static int compter_lignes(const char * chemin, char * premiere, size_t taille) {
+static int compter_lignes(const char * chemin, char premiere[256]) {
   FILE * f = NULL;
   char ligne[256];
   int n = 0;
@@ -36,8 +36,7 @@ static int compter_lignes(const char * chemin, char * premiere, size_t taille) {
   }
   while(fgets(ligne, sizeof(ligne), f) != NULL) {
     if(n == 0) {
-      strncpy(premiere, ligne, taille - 1);
-      premiere[taille - 1] = '\0';
+      strcpy(premiere, ligne);   /* premiere fait la même taille que ligne */
     }
     ++n;
   }
@@ -75,13 +74,13 @@ static void test_csv(const Plugin plugins[], const Dictionnaire * dico) {
   const size_t tailles[] = {100, 500};
   Config config = {tailles, 2, 2, 1000.0};
   const char * chemin = "resultats/test_mesures.csv";
-  char entete[128] = "";
+  char entete[256] = "";
   int nb_lignes = 0;
 
   nb_lignes = Benchmark_lancer(plugins, NB_PLUGINS, dico, &config, chemin);
   /* 3 structures x 2 tailles x 3 opérations */
   verifier(nb_lignes == 18, "18 mesures ecrites (3 structures x 2 tailles x 3 operations)");
-  verifier(compter_lignes(chemin, entete, sizeof(entete)) == 19, "CSV : 1 ligne d'en-tete + 18 lignes");
+  verifier(compter_lignes(chemin, entete) == 19, "CSV : 1 ligne d'en-tete + 18 lignes");
   verifier(strcmp(entete, "structure,operation,nb_mots,temps_ms,nb_comparaisons\n") == 0, "CSV : en-tete conforme aux specifications");
   remove(chemin);
 }
@@ -117,7 +116,7 @@ int main(int argc, char * argv[]) {
     exit(EXIT_FAILURE);
   }
   Dictionnaire_melanger(dico, 42);
-  printf("Dictionnaire : %zu mots (melanges, graine 42)\n", dico->nb_mots);
+  printf("Dictionnaire : %lu mots (melanges, graine 42)\n", (unsigned long)dico->nb_mots);
 
   if(complet) {
     campagne_complete(plugins, dico);

@@ -73,11 +73,12 @@ static Noeud * Noeud_alloc(const char * mot) {
     fprintf(stderr, "Noeud_alloc : erreur d'allocation\n");
     return NULL;
   }
-  if((res->mot = strdup(mot)) == NULL) {
+  if((res->mot = (char *)malloc((strlen(mot) + 1) * sizeof(char))) == NULL) {
     fprintf(stderr, "Noeud_alloc : erreur d'allocation du mot\n");
     free(res);
     return NULL;
   }
+  strcpy(res->mot, mot);
   res->hauteur = 1;
   res->gauche = NULL;
   res->droite = NULL;
@@ -342,16 +343,16 @@ static Resultat Arbre_supprimer(void * s, const char * mot) {
 
 /* La fiche de l'AVL, remplie avec nos fonctions */
 static const Structure fiche = {
-  .nom = "AVL",
-  .creer = Arbre_creer,
-  .ajouter = Arbre_ajouter,
-  .chercher = Arbre_chercher,
-  .supprimer = Arbre_supprimer,
-  .taille = Arbre_taille,
-  .operations = Arbre_operations,
-  .detruire = Arbre_detruire,
-  .parcourir = Arbre_parcourir,
-  .observer = Arbre_observer
+  "AVL",              /* nom */
+  Arbre_creer,        /* creer */
+  Arbre_ajouter,      /* ajouter */
+  Arbre_chercher,     /* chercher */
+  Arbre_supprimer,    /* supprimer */
+  Arbre_taille,       /* taille */
+  Arbre_operations,   /* operations */
+  Arbre_detruire,     /* detruire */
+  Arbre_parcourir,    /* parcourir */
+  Arbre_observer      /* observer */
 };
 
 /* Fonction récupérée par le programme avec dlsym */

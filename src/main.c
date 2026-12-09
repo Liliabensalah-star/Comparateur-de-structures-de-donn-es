@@ -5,7 +5,7 @@
  * @author Lilia BEN SALAH et Javerichalle MFINA (tâche L, intégration du prototype)
  *
  * Étapes :
- *   1. charger tous les plugins .so du dossier plugins/ ;
+ *   1. charger les plugins .so (liste, AVL, table de hachage) ;
  *   2. lire et mélanger le dictionnaire (graine 42) ;
  *   3. lancer le banc de test, qui écrit resultats/mesures.csv ;
  *   4. relire le CSV et ouvrir la fenêtre des courbes.
@@ -21,19 +21,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <dirent.h>
 #include "plugins.h"
 #include "dictionnaire.h"
 #include "benchmark.h"
 #include "affichage.h"
 #include "animation.h"
 
-#define DOSSIER_PLUGINS "plugins"
 #define DICO_DEFAUT "/usr/share/dict/french"
 #define CHEMIN_CSV "resultats/mesures.csv"
 #define NB_PLUGINS_MAX 16
-#define NOM_FICHIER_MAX 256   /* taille de d_name sous Linux */
-#define CHEMIN_MAX 512
 #define GRAINE 42
 
 /* Ce que l'utilisateur a demandé sur la ligne de commande */
@@ -84,49 +80,23 @@ static int lire_options(int argc, char * argv[], Options * options) {
   return 1;
 }
 
-/* Compare deux noms de fichiers (pour trier les plugins avec qsort) */
-/* Complexité : O(longueur des noms) */
-static int comparer_noms(const void * a, const void * b) {
-  return strcmp((const char *)a, (const char *)b);
-}
+/* Les plugins à charger : une structure de données = un fichier .so */
+/* Ajouter une structure = écrire son plugin et l'ajouter à cette liste */
+static const char * CHEMINS_PLUGINS[] = {
+  "./plugins/liste.so",
+  "./plugins/avl.so",
+  "./plugins/hachage.so"
+};
+#define NB_PLUGINS (int)(sizeof(CHEMINS_PLUGINS) / sizeof(CHEMINS_PLUGINS[0]))
 
-/* Indique si le nom se termine par ".so" */
-/* Complexité : O(longueur du nom) */
-static int est_plugin(const char * nom) {
-  size_t n = strlen(nom);
-  return n > 3 && strcmp(nom + n - 3, ".so") == 0;
-}
-
-/* Charge tous les fichiers .so du dossier, dans l'ordre alphabétique */
-/* Ajouter une structure = déposer un .so dans le dossier, sans toucher à ce code */
-/* Renvoie le nombre de plugins chargés */
-/* Complexité : O(k log k), k = nombre de fichiers .so */
-static int charger_plugins(const char * dossier, Plugin plugins[], int nb_max) {
-  char noms[NB_PLUGINS_MAX][NOM_FICHIER_MAX];
-  char chemin[CHEMIN_MAX];
-  DIR * rep = NULL;
-  struct dirent * entree = NULL;
-  int nb_fichiers = 0;
+/* Charge les plugins de la liste ; renvoie le nombre de plugins chargés */
+/* Complexité : O(nb_max) */
+static int charger_plugins(Plugin plugins[], int nb_max) {
   int nb_charges = 0;
   int i;
-  if((rep = opendir(dossier)) == NULL) {
-    perror(dossier);
-    return 0;
-  }
-  while((entree = readdir(rep)) != NULL && nb_fichiers < nb_max) {
-    if(est_plugin(entree->d_name) && strlen(entree->d_name) < NOM_FICHIER_MAX) {
-      strcpy(noms[nb_fichiers], entree->d_name);
-      ++nb_fichiers;
-    }
-  }
-  closedir(rep);
-  qsort(noms, (size_t)nb_fichiers, sizeof(noms[0]), comparer_noms);
-  for(i = 0; i < nb_fichiers; ++i) {
-    if(snprintf(chemin, sizeof(chemin), "./%s/%s", dossier, noms[i]) >= (int)sizeof(chemin)) {
-      continue;   /* chemin trop long : on ignore ce fichier */
-    }
-    if(Plugin_charger(&plugins[nb_charges], chemin)) {
-      printf("Plugin charge : %-8s (%s)\n", plugins[nb_charges].fiche->nom, chemin);
+  for(i = 0; i < NB_PLUGINS && i < nb_max; ++i) {
+    if(Plugin_charger(&plugins[nb_charges], CHEMINS_PLUGINS[i])) {
+      printf("Plugin charge : %-8s (%s)\n", plugins[nb_charges].fiche->nom, CHEMINS_PLUGINS[i]);
       ++nb_charges;
     }
   }
@@ -154,8 +124,8 @@ static int mesurer(const Options * options) {
   int nb_plugins = 0;
   int nb_lignes = 0;
 
-  if((nb_plugins = charger_plugins(DOSSIER_PLUGINS, plugins, NB_PLUGINS_MAX)) == 0) {
-    fprintf(stderr, "Aucun plugin dans %s/ : lancez d'abord \"make plugins\"\n", DOSSIER_PLUGINS);
+  if((nb_plugins = charger_plugins(plugins, NB_PLUGINS_MAX)) == 0) {
+    fprintf(stderr, "Aucun plugin dans plugins/ : lancez d'abord \"make plugins\"\n");
     return 0;
   }
   if((dico = Dictionnaire_charger(options->dictionnaire)) == NULL) {
@@ -163,8 +133,8 @@ static int mesurer(const Options * options) {
     return 0;
   }
   Dictionnaire_melanger(dico, GRAINE);
-  printf("Dictionnaire : %zu mots (%s, melanges avec la graine %d)\n",
-         dico->nb_mots, options->dictionnaire, GRAINE);
+  printf("Dictionnaire : %lu mots (%s, melanges avec la graine %d)\n",
+         (unsigned long)dico->nb_mots, options->dictionnaire, GRAINE);
 
   if(options->rapide) {
     config.tailles = tailles_rapides;
@@ -210,8 +180,8 @@ static int interactif(void) {
   Plugin plugins[NB_PLUGINS_MAX];
   int nb_plugins = 0;
   int ok = 0;
-  if((nb_plugins = charger_plugins(DOSSIER_PLUGINS, plugins, NB_PLUGINS_MAX)) == 0) {
-    fprintf(stderr, "Aucun plugin dans %s/ : lancez d'abord \"make plugins\"\n", DOSSIER_PLUGINS);
+  if((nb_plugins = charger_plugins(plugins, NB_PLUGINS_MAX)) == 0) {
+    fprintf(stderr, "Aucun plugin dans plugins/ : lancez d'abord \"make plugins\"\n");
     return 0;
   }
   printf("Mode interactif : lettres pour taper, 1 ajouter, 2 chercher, 3 supprimer, Tab structure, Echap quitter\n");
