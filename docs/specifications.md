@@ -80,7 +80,7 @@ Placement pour `parcourir` :
 ## 3. Compilation
 
 - Options communes : `gcc -Wall -Wextra -std=gnu11 -Iinclude`
-  (`gnu11` plutôt que `c11` : `strdup` et `clock_gettime` ne déclenchent pas de warning).
+  (`gnu11` plutôt que `c11` : `strdup`, utilisé dans la liste, la table et le dictionnaire, ne déclenche pas de warning).
 - Plugin : `gcc ... -fPIC -shared plugins/avl.c -o plugins/avl.so`
 - Programme principal : lié avec `-ldl` et la SDL.
 - Objectif : **zéro warning**.
@@ -114,7 +114,7 @@ Placement pour `parcourir` :
 4. **suppression** : supprimer ces mêmes N mots (la structure finit vide).
 5. `detruire`.
 
-Chaque opération est chronométrée séparément avec `clock_gettime(CLOCK_MONOTONIC)`. Le nombre de comparaisons d'une opération = `operations()` après − `operations()` avant.
+Chaque opération est chronométrée séparément avec `clock()` (comme dans le cours). Le nombre de comparaisons d'une opération = `operations()` après − `operations()` avant.
 
 **Répétitions.** La série complète est faite **5 fois**, en recréant la structure à chaque fois.
 - `temps_ms` = moyenne des 5 temps.

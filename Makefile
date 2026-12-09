@@ -1,64 +1,48 @@
 # Makefile — Comparateur de structures de données (Groupe 8, ESGI 2A3)
+# Écrit sur le modèle du cours (chapitre 12 : programmation modulaire).
 #
-#   make            compile le programme et tous les plugins
-#   make run        compile puis lance le programme
-#   make valgrind   lance le programme sous valgrind (fuites mémoire)
+#   make            compile le programme et les plugins
 #   make plugins    compile seulement les plugins .so
+#   make run        compile puis lance le programme
 #   make clean      supprime tout ce qui a été compilé
-#
-# Ajouter un fichier dans src/ ou une structure dans plugins/ :
-# rien à modifier ici, il est pris en compte automatiquement.
 
-CC      := gcc
-CFLAGS  := -Wall -Wextra -std=gnu11 -g -Iinclude
-DEPFLAGS = -MMD -MP
+CC= gcc
+CFLAGS= -Wall -Wextra -std=gnu11 -g
+CLIBS= -ldl -lm -lSDL -lSDL_gfx
+EXE= comparateur
+OBJ= obj/
+SRC= src/
+INCL= include/
+PLUG= plugins/
 
-# SDL : options trouvées automatiquement par pkg-config.
-# SDL 1.2 + SDL_gfx par défaut (paquets libsdl1.2-dev et libsdl-gfx1.2-dev), comme dans le cours
-SDL_PKG    ?= sdl
-SDL_CFLAGS := $(shell pkg-config --cflags $(SDL_PKG) 2>/dev/null)
-SDL_LIBS   := $(shell pkg-config --libs $(SDL_PKG) 2>/dev/null)
-ifeq ($(SDL_LIBS),)
-$(warning SDL introuvable ($(SDL_PKG)) : installer libsdl1.2-dev et libsdl-gfx1.2-dev)
-endif
+FILEC:= $(wildcard $(SRC)*.c)
+FILEH:= $(wildcard $(INCL)*.h)
+FILEO:= $(patsubst $(SRC)%.c,$(OBJ)%.o,$(FILEC))
 
-LDLIBS  := -ldl -lm $(SDL_LIBS) -lSDL_gfx
+# Un plugin par fichier de plugins/ : plugins/avl.c -> plugins/avl.so
+FILEP:= $(patsubst %.c,%.so,$(wildcard $(PLUG)*.c))
 
-# Programme principal : tous les .c de src/, compilés dans obj/
-BIN     := comparateur
-SRC     := $(wildcard src/*.c)
-OBJ     := $(patsubst src/%.c,obj/%.o,$(SRC))
-DEP     := $(OBJ:.o=.d)
+all : $(EXE) $(FILEP)
 
-# Plugins : plugins/xxx.c -> plugins/xxx.so (sans SDL : une structure ne dessine pas)
-PLUGINS := $(patsubst %.c,%.so,$(wildcard plugins/*.c))
+$(EXE) : $(FILEO)
+	$(CC) $(CFLAGS) -o $@ $^ $(CLIBS)
 
-.PHONY: all plugins run valgrind clean
+# Chaque .o dépend de son .c et des en-têtes : si un .h change, on recompile
+$(OBJ)%.o : $(SRC)%.c $(FILEH)
+	@mkdir -p $(OBJ) resultats
+	$(CC) $(CFLAGS) -I$(INCL) -o $@ -c $<
 
-all: $(BIN) $(PLUGINS)
+# Plugin : -fPIC et -shared, comme dans le cours (chapitre 13)
+$(PLUG)%.so : $(PLUG)%.c $(INCL)structure.h
+	$(CC) $(CFLAGS) -I$(INCL) -fPIC -shared -o $@ $<
 
-plugins: $(PLUGINS)
+plugins : $(FILEP)
 
-$(BIN): $(OBJ)
-	$(CC) $(OBJ) -o $@ $(LDLIBS)
+run : all
+	./$(EXE)
 
-obj/%.o: src/%.c | obj
-	$(CC) $(CFLAGS) $(SDL_CFLAGS) $(DEPFLAGS) -c $< -o $@
+clean :
+	rm -rf $(OBJ)*.o
+	rm -rf $(EXE) $(PLUG)*.so
 
-plugins/%.so: plugins/%.c include/structure.h
-	$(CC) $(CFLAGS) -fPIC -shared $< -o $@
-
-obj:
-	mkdir -p obj resultats
-
-run: all
-	./$(BIN)
-
-valgrind: all
-	valgrind --leak-check=full --show-leak-kinds=all ./$(BIN)
-
-clean:
-	rm -rf obj $(BIN) plugins/*.so
-
-# Recompile un .c quand un .h qu'il inclut change
--include $(DEP)
+.PHONY : all plugins run clean

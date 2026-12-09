@@ -9,12 +9,10 @@
 #include <stdio.h>
 #include <time.h>
 
-/* Heure actuelle en millisecondes (horloge monotone : ne recule jamais) */
+/* Temps écoulé en millisecondes, avec clock() comme dans le cours */
 /* Complexité : O(1) */
 static double maintenant_ms(void) {
-  struct timespec t;
-  clock_gettime(CLOCK_MONOTONIC, &t);
-  return (double)t.tv_sec * 1000.0 + (double)t.tv_nsec / 1000000.0;
+  return (double)clock() * 1000.0 / CLOCKS_PER_SEC;
 }
 
 /* Complexité : O(1) */
@@ -104,8 +102,6 @@ int Benchmark_lancer(const Plugin plugins[], int nb_plugins, const Dictionnaire 
       if(nb_mots == 0 || nb_mots > dico->nb_mots) {
         nb_mots = dico->nb_mots;   /* 0 ou trop grand : tout le dictionnaire */
       }
-      printf("%-8s %7zu mots ... ", st->nom, nb_mots);
-      fflush(stdout);
       if(!Benchmark_serie(st, dico->mots, nb_mots, config->repetitions, mesures)) {
         break;
       }
@@ -117,12 +113,12 @@ int Benchmark_lancer(const Plugin plugins[], int nb_plugins, const Dictionnaire 
           pire_ms = mesures[op].temps_ms;
         }
       }
-      printf("ajout %.3f ms, recherche %.3f ms\n", mesures[OP_AJOUT].temps_ms, mesures[OP_RECHERCHE].temps_ms);
+      printf("%-8s %7lu mots : ajout %.3f ms, recherche %.3f ms\n", st->nom, (unsigned long)nb_mots, mesures[OP_AJOUT].temps_ms, mesures[OP_RECHERCHE].temps_ms);
       if(nb_mots == dico->nb_mots) {
         break;   /* tout le dictionnaire est mesuré : inutile d'aller plus loin */
       }
       if(pire_ms > config->limite_ms) {
-        printf("%-8s trop lente au-dela de %zu mots : tailles suivantes ignorees\n", st->nom, nb_mots);
+        printf("%-8s trop lente au-dela de %lu mots : tailles suivantes ignorees\n", st->nom, (unsigned long)nb_mots);
         break;
       }
     }

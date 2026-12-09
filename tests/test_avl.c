@@ -116,31 +116,33 @@ static void test_rotations(const Structure * st) {
 }
 
 /* Vérifie l'ordre alphabétique et retient la profondeur maximale */
-typedef struct {
-  char precedent[32];
+typedef struct Controle Controle;
+struct Controle {
+  const char * precedent;   /* mot vu juste avant (il reste dans l'arbre pendant le parcours) */
   int nb;
   int ordre_ok;
   int prof;
-} Controle;
+};
 
 static void controler(const char * mot, int ligne, int colonne, void * contexte) {
   Controle * c = (Controle *)contexte;
-  if(colonne != c->nb || (c->nb > 0 && strcmp(c->precedent, mot) >= 0)) {
+  if(colonne != c->nb || (c->precedent != NULL && strcmp(c->precedent, mot) >= 0)) {
     c->ordre_ok = 0;
   }
   if(ligne > c->prof) {
     c->prof = ligne;
   }
-  strncpy(c->precedent, mot, sizeof(c->precedent) - 1);
-  c->precedent[sizeof(c->precedent) - 1] = '\0';
+  c->precedent = mot;
   ++(c->nb);
 }
 
 /* Parcourt l'arbre et remplit le contrôle */
 static Controle controler_arbre(const Structure * st, void * arbre) {
   Controle c;
-  memset(&c, 0, sizeof(c));
+  c.precedent = NULL;
+  c.nb = 0;
   c.ordre_ok = 1;
+  c.prof = 0;
   st->parcourir(arbre, controler, &c);
   return c;
 }
