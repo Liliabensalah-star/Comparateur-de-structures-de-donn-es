@@ -4,8 +4,8 @@
  * @brief Écriture des mesures du banc de test au format CSV.
  * @author Lilia BEN SALAH
  */
-#include <stdio.h>
 #include "csv.h"
+#include <stdio.h>
 
 /* Crée le fichier et écrit l'en-tête des colonnes */
 /* Complexité : O(1) */

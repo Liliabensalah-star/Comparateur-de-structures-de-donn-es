@@ -46,7 +46,7 @@ int main() {
   /* Les 3 plugins se chargent et se comportent pareil (même fiche) */
   for(i = 0; i < NB_PLUGINS; ++i) {
     sprintf(message, "chargement de %s", chemins[i]);
-    verifier(plugin_charger(&plugins[i], chemins[i]), message);
+    verifier(Plugin_charger(&plugins[i], chemins[i]), message);
     if(plugins[i].fiche == NULL) {
       continue;
     }
@@ -58,13 +58,13 @@ int main() {
 
   /* Un fichier qui n'existe pas : erreur propre, pas de crash */
   printf("(le message d'erreur suivant est attendu)\n");
-  verifier(plugin_charger(&absent, "./plugins/nexistepas.so") == 0, "plugin absent refuse");
+  verifier(Plugin_charger(&absent, "./plugins/nexistepas.so") == 0, "plugin absent refuse");
   verifier(absent.poignee == NULL && absent.fiche == NULL, "plugin absent : champs remis a NULL");
 
   for(i = 0; i < NB_PLUGINS; ++i) {
-    plugin_fermer(&plugins[i]);
+    Plugin_fermer(&plugins[i]);
   }
-  plugin_fermer(&absent); /* sans effet, ne doit pas planter */
+  Plugin_fermer(&absent); /* sans effet, ne doit pas planter */
 
   printf("Bilan : %d erreur(s)\n", nb_erreurs);
   exit(nb_erreurs == 0 ? EXIT_SUCCESS : EXIT_FAILURE);

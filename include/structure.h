@@ -12,8 +12,8 @@
  *
  * Compilation : gcc -Wall -Wextra -std=gnu11
  */
-#ifndef STRUCTURE_H
-#define STRUCTURE_H
+#ifndef DEF_HEADER_STRUCTURE
+#define DEF_HEADER_STRUCTURE
 
 #include <stddef.h>
 
@@ -46,7 +46,8 @@ typedef void (*VisiteurMot)(const char *mot, int ligne, int colonne, void *conte
 typedef void (*ObservateurEtape)(TypeEtape type, const char *mot, void *contexte);
 
 /** La fiche que chaque structure remplit. */
-typedef struct {
+typedef struct Structure Structure;
+struct Structure {
     const char *nom;                                 /**< "Liste", "AVL", "Hachage" */
     void     *(*creer)(void);                        /**< structure vide, ou NULL */
     Resultat  (*ajouter)(void *s, const char *mot);  /**< range une copie du mot */
@@ -57,9 +58,9 @@ typedef struct {
     void      (*detruire)(void *s);                  /**< libère toute la mémoire */
     void      (*parcourir)(void *s, VisiteurMot f, void *contexte);
     void      (*observer)(void *s, ObservateurEtape f, void *contexte); /**< f = NULL : aucune étape */
-} Structure;
+};
 
 /** Fonction que chaque plugin .so doit fournir (récupérée avec dlsym). */
 const Structure *structure_plugin(void);
 
-#endif /* STRUCTURE_H */
+#endif /* DEF_HEADER_STRUCTURE */
