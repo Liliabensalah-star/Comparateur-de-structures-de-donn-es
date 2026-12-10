@@ -1,6 +1,3 @@
-/* +----------------------------+ */
-/* | FICHIER : tests/test_avl.c | */
-/* +----------------------------+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,7 +6,6 @@
 
 static int nb_erreurs = 0;
 
-/* Affiche OK si la condition est vraie, ECHEC sinon */
 static void verifier(int condition, const char * message) {
   if(condition) {
     printf("OK    : %s\n", message);
@@ -19,13 +15,11 @@ static void verifier(int condition, const char * message) {
   }
 }
 
-/* Ce que parcourir doit donner : ordre alphabétique, profondeur, rang */
 static const char * attendu_mot[] = {"abri", "chat", "lion"};
 static const int attendu_ligne[] = {1, 0, 1};
 static int nb_visites = 0;
 static int parcours_ok = 1;
 
-/* Affiche un mot et sa place, et vérifie qu'elle est la bonne */
 static void verifier_mot(const char * mot, int ligne, int colonne, void * contexte) {
   (void)contexte;
   printf("  [ligne %d, colonne %d] %s\n", ligne, colonne, mot);
@@ -37,14 +31,12 @@ static void verifier_mot(const char * mot, int ligne, int colonne, void * contex
   ++nb_visites;
 }
 
-/* Compte les étapes envoyées à l'animation */
 static void compter_etape(TypeEtape type, const char * mot, void * contexte) {
   (void)type;
   (void)mot;
   ++(*(int *)contexte);
 }
 
-/* Retient la profondeur maximale vue (donnée à parcourir) */
 static void profondeur_max(const char * mot, int ligne, int colonne, void * contexte) {
   int * max = (int *)contexte;
   (void)mot;
@@ -54,7 +46,6 @@ static void profondeur_max(const char * mot, int ligne, int colonne, void * cont
   }
 }
 
-/* Compte seulement les rotations signalées à l'animation */
 static void compter_rotation(TypeEtape type, const char * mot, void * contexte) {
   (void)mot;
   if(type == ETAPE_ROTATION) {
@@ -62,7 +53,6 @@ static void compter_rotation(TypeEtape type, const char * mot, void * contexte) 
   }
 }
 
-/* Tâche H : les rotations gardent l'arbre équilibré */
 static void test_rotations(const Structure * st) {
   void * arbre = NULL;
   char mot[32];
@@ -71,7 +61,6 @@ static void test_rotations(const Structure * st) {
   int prof = 0;
   int trouves = 0;
 
-  /* a, b, c dans l'ordre : sans rotation ce serait une ligne de profondeur 2 */
   arbre = st->creer();
   st->observer(arbre, compter_rotation, &nb_rotations);
   st->ajouter(arbre, "a");
@@ -82,7 +71,6 @@ static void test_rotations(const Structure * st) {
   verifier(nb_rotations == 1 && prof == 1, "a, b, c : 1 rotation simple, b devient la racine");
   st->detruire(arbre);
 
-  /* c, a, b : cas gauche-droite, il faut une double rotation */
   nb_rotations = 0;
   prof = 0;
   arbre = st->creer();
@@ -95,7 +83,6 @@ static void test_rotations(const Structure * st) {
   verifier(nb_rotations == 2 && prof == 1, "c, a, b : double rotation, b devient la racine");
   st->detruire(arbre);
 
-  /* 10000 mots déjà triés : le pire cas sans rotation (profondeur 9999) */
   prof = 0;
   arbre = st->creer();
   for(i = 0; i < 10000; ++i) {
@@ -115,10 +102,9 @@ static void test_rotations(const Structure * st) {
   st->detruire(arbre);
 }
 
-/* Vérifie l'ordre alphabétique et retient la profondeur maximale */
 typedef struct Controle Controle;
 struct Controle {
-  const char * precedent;   /* mot vu juste avant (il reste dans l'arbre pendant le parcours) */
+  const char * precedent;
   int nb;
   int ordre_ok;
   int prof;
@@ -136,7 +122,6 @@ static void controler(const char * mot, int ligne, int colonne, void * contexte)
   ++(c->nb);
 }
 
-/* Parcourt l'arbre et remplit le contrôle */
 static Controle controler_arbre(const Structure * st, void * arbre) {
   Controle c;
   c.precedent = NULL;
@@ -147,7 +132,6 @@ static Controle controler_arbre(const Structure * st, void * arbre) {
   return c;
 }
 
-/* Compte seulement les suppressions signalées à l'animation */
 static void compter_suppression(TypeEtape type, const char * mot, void * contexte) {
   (void)mot;
   if(type == ETAPE_SUPPRESSION) {
@@ -155,7 +139,6 @@ static void compter_suppression(TypeEtape type, const char * mot, void * context
   }
 }
 
-/* Tâche O : suppression, l'arbre reste trié et équilibré */
 static void test_suppression(const Structure * st) {
   const char * mots[] = {"lion", "chat", "ours", "abri", "fouine", "renard", "zebre"};
   void * arbre = NULL;
@@ -166,11 +149,6 @@ static void test_suppression(const Structure * st) {
   int ok = 1;
   long avant = 0;
 
-  /*        lion
-   *       /    \
-   *    chat     ours
-   *    /  \     /  \
-   * abri fouine renard zebre      */
   arbre = st->creer();
   for(i = 0; i < 7; ++i) {
     st->ajouter(arbre, mots[i]);
@@ -186,7 +164,6 @@ static void test_suppression(const Structure * st) {
   c = controler_arbre(st, arbre);
   verifier(c.ordre_ok && c.nb == 3, "les mots restants sont toujours dans l'ordre alphabetique");
 
-  /* La suppression compte ses comparaisons et prévient l'animation */
   st->observer(arbre, compter_suppression, &nb_suppressions);
   avant = st->operations(arbre);
   st->supprimer(arbre, "zebre");
@@ -195,7 +172,6 @@ static void test_suppression(const Structure * st) {
   verifier(nb_suppressions == 1, "ETAPE_SUPPRESSION signalee une fois");
   st->detruire(arbre);
 
-  /* 10000 mots tries : on en retire 1 sur 2, l'arbre doit rester equilibre */
   arbre = st->creer();
   for(i = 0; i < 10000; ++i) {
     sprintf(mot, "mot%05d", i);
@@ -218,7 +194,6 @@ static void test_suppression(const Structure * st) {
   verifier(ok && st->taille(arbre) == 5000, "5000 suppressions, les bons mots restent");
   verifier(c.ordre_ok && c.prof <= 13, "apres 5000 suppressions : trie et equilibre (profondeur <= 13)");
 
-  /* On vide tout l'arbre */
   for(i = 1; i < 10000; i += 2) {
     sprintf(mot, "mot%05d", i);
     st->supprimer(arbre, mot);
@@ -262,13 +237,13 @@ int main() {
   verifier(st->taille(arbre) == 3, "3 mots dans l'arbre");
   verifier(st->chercher(arbre, "abri") == RES_OK, "abri trouve");
   verifier(st->chercher(arbre, "ours") == RES_ABSENT, "ours absent");
-  /* 0 + 1 + 1 + 1 (doublon) + 2 (abri) + 2 (ours) = 7 */
+
   verifier(st->operations(arbre) == 7, "7 comparaisons au total");
 
   st->observer(arbre, compter_etape, &nb_etapes);
   st->chercher(arbre, "lion");
   st->observer(arbre, NULL, NULL);
-  /* visite chat, visite lion, trouve lion */
+
   verifier(nb_etapes == 3, "3 etapes signalees pour chercher lion");
 
   printf("Contenu de l'arbre :\n");

@@ -1,6 +1,3 @@
-/* +--------------------------------+ */
-/* | FICHIER : tests/test_plugins.c | */
-/* +--------------------------------+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,7 +7,6 @@
 
 static int nb_erreurs = 0;
 
-/* Affiche OK si la condition est vraie, ECHEC sinon */
 static void verifier(int condition, const char * message) {
   if(condition) {
     printf("OK    : %s\n", message);
@@ -20,7 +16,6 @@ static void verifier(int condition, const char * message) {
   }
 }
 
-/* Utilise une structure chargée : 2 ajouts (dont un doublon), 1 recherche */
 static int utiliser(const Structure * st) {
   void * s = NULL;
   int ok = 0;
@@ -43,7 +38,6 @@ int main() {
   char message[128];
   int i;
 
-  /* Les 3 plugins se chargent et se comportent pareil (même fiche) */
   for(i = 0; i < NB_PLUGINS; ++i) {
     sprintf(message, "chargement de %s", chemins[i]);
     verifier(Plugin_charger(&plugins[i], chemins[i]), message);
@@ -56,7 +50,6 @@ int main() {
     verifier(utiliser(plugins[i].fiche), message);
   }
 
-  /* Un fichier qui n'existe pas : erreur propre, pas de crash */
   printf("(le message d'erreur suivant est attendu)\n");
   verifier(Plugin_charger(&absent, "./plugins/nexistepas.so") == 0, "plugin absent refuse");
   verifier(absent.poignee == NULL && absent.fiche == NULL, "plugin absent : champs remis a NULL");
@@ -64,7 +57,7 @@ int main() {
   for(i = 0; i < NB_PLUGINS; ++i) {
     Plugin_fermer(&plugins[i]);
   }
-  Plugin_fermer(&absent); /* sans effet, ne doit pas planter */
+  Plugin_fermer(&absent);
 
   printf("Bilan : %d erreur(s)\n", nb_erreurs);
   exit(nb_erreurs == 0 ? EXIT_SUCCESS : EXIT_FAILURE);

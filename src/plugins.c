@@ -1,15 +1,7 @@
-/* FICHIER : src/plugins.c */
-/**
- * @file plugins.c
- * @brief Chargement des plugins .so (dlopen, dlsym, dlclose).
- * @author Lilia BEN SALAH
- */
 #include "plugins.h"
 #include <stdio.h>
 #include <dlfcn.h>
 
-/* Vérifie qu'aucune fonction de la fiche n'est absente */
-/* Complexité : O(1) */
 static int fiche_complete(const Structure * fiche) {
   return fiche->nom != NULL
       && fiche->creer != NULL
@@ -23,8 +15,6 @@ static int fiche_complete(const Structure * fiche) {
       && fiche->observer != NULL;
 }
 
-/* Ouvre le .so, récupère structure_plugin() et vérifie la fiche */
-/* Complexité : O(1) (hors temps de chargement du fichier) */
 int Plugin_charger(Plugin * plugin, const char * chemin) {
   const Structure * (*fonction)(void) = NULL;
   plugin->poignee = NULL;
@@ -34,7 +24,7 @@ int Plugin_charger(Plugin * plugin, const char * chemin) {
     fprintf(stderr, "Erreur d'ouverture du plugin \"%s\"\n%s\n", chemin, dlerror());
     return 0;
   }
-  dlerror(); /* efface une éventuelle ancienne erreur */
+  dlerror();
   if((fonction = (const Structure * (*)(void))dlsym(plugin->poignee, "structure_plugin")) == NULL) {
     fprintf(stderr, "Erreur : \"%s\" ne fournit pas structure_plugin\n%s\n", chemin, dlerror());
     Plugin_fermer(plugin);
@@ -48,8 +38,6 @@ int Plugin_charger(Plugin * plugin, const char * chemin) {
   return 1;
 }
 
-/* Ferme le plugin et remet ses champs à NULL */
-/* Complexité : O(1) */
 void Plugin_fermer(Plugin * plugin) {
   if(plugin->poignee != NULL) {
     dlclose(plugin->poignee);

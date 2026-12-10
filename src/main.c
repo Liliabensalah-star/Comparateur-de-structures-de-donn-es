@@ -1,23 +1,3 @@
-/* FICHIER : src/main.c */
-/**
- * @file main.c
- * @brief Programme principal du comparateur de structures de données.
- * @author Lilia BEN SALAH et Javerichalle MFINA (tâche L, intégration du prototype)
- *
- * Étapes :
- *   1. charger les plugins .so (liste, AVL, table de hachage) ;
- *   2. lire et mélanger le dictionnaire (graine 42) ;
- *   3. lancer le banc de test, qui écrit resultats/mesures.csv ;
- *   4. relire le CSV et ouvrir la fenêtre des courbes.
- *
- * Utilisation :
- *   ./comparateur                 mesures complètes, puis courbes
- *   ./comparateur -r              mesures rapides (démonstration), puis courbes
- *   ./comparateur -c              courbes seulement (relit le dernier CSV)
- *   ./comparateur -i              mode interactif (dessin et animation des structures)
- *   ./comparateur -d fichier      utilise un autre dictionnaire
- *   ./comparateur -h              aide
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,17 +12,14 @@
 #define NB_PLUGINS_MAX 16
 #define GRAINE 42
 
-/* Ce que l'utilisateur a demandé sur la ligne de commande */
 typedef struct Options Options;
 struct Options {
   const char * dictionnaire;
-  int rapide;            /* 1 : peu de tailles et une seule répétition */
-  int courbes_seulement; /* 1 : pas de mesures, on relit le CSV existant */
-  int interactif;        /* 1 : mode interactif, sans mesures ni courbes */
+  int rapide;
+  int courbes_seulement;
+  int interactif;
 };
 
-/* Affiche l'aide */
-/* Complexité : O(1) */
 static void afficher_aide(const char * programme) {
   printf("Utilisation : %s [-r] [-c] [-i] [-d dictionnaire]\n", programme);
   printf("  -r  mesures rapides (1000, 5000, 10000 mots, 1 repetition)\n");
@@ -51,8 +28,6 @@ static void afficher_aide(const char * programme) {
   printf("  -d  dictionnaire a utiliser (defaut : %s)\n", DICO_DEFAUT);
 }
 
-/* Lit les options ; renvoie 1 si on continue, 0 si l'aide a été affichée (-h), -1 si erreur */
-/* Complexité : O(argc) */
 static int lire_options(int argc, char * argv[], Options * options) {
   int i;
   options->dictionnaire = DICO_DEFAUT;
@@ -80,8 +55,6 @@ static int lire_options(int argc, char * argv[], Options * options) {
   return 1;
 }
 
-/* Les plugins à charger : une structure de données = un fichier .so */
-/* Ajouter une structure = écrire son plugin et l'ajouter à cette liste */
 static const char * CHEMINS_PLUGINS[] = {
   "./plugins/liste.so",
   "./plugins/avl.so",
@@ -89,8 +62,6 @@ static const char * CHEMINS_PLUGINS[] = {
 };
 #define NB_PLUGINS (int)(sizeof(CHEMINS_PLUGINS) / sizeof(CHEMINS_PLUGINS[0]))
 
-/* Charge les plugins de la liste ; renvoie le nombre de plugins chargés */
-/* Complexité : O(nb_max) */
 static int charger_plugins(Plugin plugins[], int nb_max) {
   int nb_charges = 0;
   int i;
@@ -103,8 +74,6 @@ static int charger_plugins(Plugin plugins[], int nb_max) {
   return nb_charges;
 }
 
-/* Ferme tous les plugins */
-/* Complexité : O(nb) */
 static void fermer_plugins(Plugin plugins[], int nb) {
   int i;
   for(i = 0; i < nb; ++i) {
@@ -112,9 +81,6 @@ static void fermer_plugins(Plugin plugins[], int nb) {
   }
 }
 
-/* Charge les plugins et le dictionnaire, puis lance les mesures */
-/* Renvoie 1 si le CSV a été écrit, 0 sinon */
-/* Complexité : celle du banc de test */
 static int mesurer(const Options * options) {
   static const size_t tailles_completes[] = {1000, 5000, 10000, 50000, 100000, 0};
   static const size_t tailles_rapides[] = {1000, 5000, 10000};
@@ -157,9 +123,6 @@ static int mesurer(const Options * options) {
   return nb_lignes > 0;
 }
 
-/* Relit le CSV et ouvre la fenêtre des courbes */
-/* Renvoie 1 si tout s'est bien passé, 0 sinon */
-/* Complexité : celle de l'affichage */
 static int afficher(void) {
   Releves * releves = NULL;
   int ok = 0;
@@ -173,9 +136,6 @@ static int afficher(void) {
   return ok;
 }
 
-/* Charge les plugins et ouvre le mode interactif */
-/* Renvoie 1 si tout s'est bien passé, 0 sinon */
-/* Complexité : celle des opérations demandées */
 static int interactif(void) {
   Plugin plugins[NB_PLUGINS_MAX];
   int nb_plugins = 0;
