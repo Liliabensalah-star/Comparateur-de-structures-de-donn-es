@@ -1,21 +1,12 @@
-/* FICHIER : src/benchmark.c */
-/**
- * @file benchmark.c
- * @brief Banc de test : chronomètre et compte les comparaisons des structures.
- * @author Lilia BEN SALAH
- */
 #include "benchmark.h"
 #include "csv.h"
 #include <stdio.h>
 #include <time.h>
 
-/* Temps écoulé en millisecondes, avec clock() comme dans le cours */
-/* Complexité : O(1) */
 static double maintenant_ms(void) {
   return (double)clock() * 1000.0 / CLOCKS_PER_SEC;
 }
 
-/* Complexité : O(1) */
 const char * Benchmark_nom_operation(Operation operation) {
   switch(operation) {
     case OP_AJOUT:       return "ajout";
@@ -25,9 +16,6 @@ const char * Benchmark_nom_operation(Operation operation) {
   }
 }
 
-/* Applique une opération aux nb_mots premiers mots, en la chronométrant */
-/* *comparaisons reçoit le nombre de comparaisons faites pendant l'opération */
-/* Complexité : celle de l'opération, nb_mots fois */
 static double mesurer(const Structure * st, void * s, Operation operation, char ** mots, size_t nb_mots, long * comparaisons) {
   Resultat (*fonction)(void *, const char *) = NULL;
   long avant = st->operations(s);
@@ -46,8 +34,6 @@ static double mesurer(const Structure * st, void * s, Operation operation, char 
   return maintenant_ms() - debut;
 }
 
-/* Une série complète, répétée : creer, ajout, recherche, suppression, detruire */
-/* Complexité : repetitions x (coût des trois opérations sur nb_mots mots) */
 int Benchmark_serie(const Structure * st, char ** mots, size_t nb_mots, int repetitions, Mesure mesures[NB_OPERATIONS]) {
   double total_ms[NB_OPERATIONS] = {0.0, 0.0, 0.0};
   long comparaisons = 0;
@@ -80,8 +66,6 @@ int Benchmark_serie(const Structure * st, char ** mots, size_t nb_mots, int repe
   return 1;
 }
 
-/* Pour chaque structure, mesure les tailles dans l'ordre et écrit le CSV */
-/* Complexité : dominée par la structure la plus lente (la liste) */
 int Benchmark_lancer(const Plugin plugins[], int nb_plugins, const Dictionnaire * dico, const Config * config, const char * chemin_csv) {
   Mesure mesures[NB_OPERATIONS];
   FILE * csv = NULL;
@@ -100,7 +84,7 @@ int Benchmark_lancer(const Plugin plugins[], int nb_plugins, const Dictionnaire 
     for(t = 0; t < config->nb_tailles; ++t) {
       nb_mots = config->tailles[t];
       if(nb_mots == 0 || nb_mots > dico->nb_mots) {
-        nb_mots = dico->nb_mots;   /* 0 ou trop grand : tout le dictionnaire */
+        nb_mots = dico->nb_mots;
       }
       if(!Benchmark_serie(st, dico->mots, nb_mots, config->repetitions, mesures)) {
         break;
@@ -115,7 +99,7 @@ int Benchmark_lancer(const Plugin plugins[], int nb_plugins, const Dictionnaire 
       }
       printf("%-8s %7lu mots : ajout %.3f ms, recherche %.3f ms\n", st->nom, (unsigned long)nb_mots, mesures[OP_AJOUT].temps_ms, mesures[OP_RECHERCHE].temps_ms);
       if(nb_mots == dico->nb_mots) {
-        break;   /* tout le dictionnaire est mesuré : inutile d'aller plus loin */
+        break;
       }
       if(pire_ms > config->limite_ms) {
         printf("%-8s trop lente au-dela de %lu mots : tailles suivantes ignorees\n", st->nom, (unsigned long)nb_mots);

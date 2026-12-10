@@ -1,14 +1,6 @@
-/* FICHIER : src/csv.c */
-/**
- * @file csv.c
- * @brief Écriture des mesures du banc de test au format CSV.
- * @author Lilia BEN SALAH
- */
 #include "csv.h"
 #include <stdio.h>
 
-/* Crée le fichier et écrit l'en-tête des colonnes */
-/* Complexité : O(1) */
 FILE * Csv_ouvrir(const char * chemin) {
   FILE * fichier = NULL;
   if((fichier = fopen(chemin, "w")) == NULL) {
@@ -19,8 +11,6 @@ FILE * Csv_ouvrir(const char * chemin) {
   return fichier;
 }
 
-/* Écrit une mesure : temps avec 3 décimales et un point décimal */
-/* Complexité : O(1) */
 void Csv_ecrire(FILE * fichier, const Mesure * mesure) {
   fprintf(fichier, "%s,%s,%lu,%.3f,%ld\n",
           mesure->structure,
@@ -30,8 +20,6 @@ void Csv_ecrire(FILE * fichier, const Mesure * mesure) {
           mesure->nb_comparaisons);
 }
 
-/* Ferme le fichier */
-/* Complexité : O(1) */
 void Csv_fermer(FILE ** fichier) {
   if(*fichier != NULL) {
     fclose(*fichier);
